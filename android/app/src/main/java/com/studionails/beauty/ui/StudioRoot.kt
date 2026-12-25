@@ -196,15 +196,173 @@ fun StudioRoot(vm: StudioViewModel) {
 
 @Composable
 private fun GateScreen(vm: StudioViewModel) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        StudioPhoto("mesa.jpg", Modifier.fillMaxWidth().height(280.dp), "Manicura natural sobre lino")
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Studio Nails & Beauty", style = androidx.compose.material3.MaterialTheme.typography.headlineLarge)
-            Text("La agenda del estudio. Sin cuentas.", color = Soft, fontFamily = Sans, fontSize = 18.sp)
-            Spacer(Modifier.height(8.dp))
-            PrimaryButton("Soy la manicura") { vm.choose(Role.manicurist) }
-            GhostButton("Soy clienta") { vm.choose(Role.client) }
+    val lavender = Color(0xFFE8D5F5)
+    val softPurple = Color(0xFFC9A9E8)
+    val deepPurple = Color(0xFF9B6BC9)
+    val panelBg = Color(0xFFFFFBF8)
+    val logoBrown = Color(0xFF5C3A2E)
+    val manicurePink = Color(0xFFE89BB8)
+    val rolePurple = Color(0xFFB57EDC)
+
+    var selected by remember { mutableStateOf<Role?>(null) }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFFD4B8F0), Color(0xFFEDE0F7), Color(0xFFF5EEFA))
+                )
+            )
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            // Card principal estilo mockup
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(32.dp))
+                    .background(panelBg)
+                    .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(32.dp))
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // Bienvenida
+                Text(
+                    "Bienvenida",
+                    fontFamily = Display,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 36.sp,
+                    color = softPurple,
+                    letterSpacing = 0.5.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+
+                // Logo Aklim Nails Art
+                Text(
+                    "Aklim",
+                    fontFamily = Display,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 40.sp,
+                    color = logoBrown,
+                )
+                Text(
+                    "Nails Art",
+                    fontFamily = Display,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 28.sp,
+                    color = logoBrown,
+                )
+                Spacer(Modifier.height(6.dp))
+                // Mini iconos uñas (texto + sparkles simples)
+                Text("✨ 💅 ✨", fontSize = 18.sp)
+                Spacer(Modifier.height(28.dp))
+
+                // Botón Soy la Manicuri
+                RoleSelectButton(
+                    label = "Soy la Manicuri",
+                    selected = selected == Role.manicurist,
+                    accent = rolePurple,
+                    onClick = { selected = Role.manicurist },
+                )
+                Spacer(Modifier.height(14.dp))
+
+                // Botón Soy la Clienta
+                RoleSelectButton(
+                    label = "Soy la Clienta",
+                    selected = selected == Role.client,
+                    accent = manicurePink,
+                    onClick = { selected = Role.client },
+                )
+                Spacer(Modifier.height(28.dp))
+
+                // Login
+                val loginEnabled = selected != null
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            if (loginEnabled) Brush.horizontalGradient(listOf(deepPurple, rolePurple))
+                            else Brush.horizontalGradient(listOf(Color(0xFFD0C4D8), Color(0xFFD0C4D8)))
+                        )
+                        .clickable(enabled = loginEnabled) {
+                            selected?.let { vm.choose(it) }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "Login",
+                        fontFamily = Sans,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp,
+                        color = if (loginEnabled) Color.White else Color(0xFF8A7A94),
+                    )
+                }
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    "Elige tu acceso para continuar",
+                    fontFamily = Sans,
+                    fontSize = 14.sp,
+                    color = Color(0xFF9A8AA8),
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun RoleSelectButton(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+) {
+    val bg = if (selected) accent.copy(alpha = 0.18f) else Color(0xFFF8F4FC)
+    val borderColor = if (selected) accent else Color(0xFFE8DFF0)
+    val textColor = if (selected) accent else Color(0xFF5C4A6E)
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(bg)
+            .border(2.dp, borderColor, RoundedCornerShape(28.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start,
+    ) {
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(if (selected) accent else accent.copy(alpha = 0.25f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                if (label.contains("Manicuri")) "💅" else "✋",
+                fontSize = 16.sp,
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(
+            label,
+            fontFamily = Sans,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 17.sp,
+            color = textColor,
+        )
     }
 }
 
