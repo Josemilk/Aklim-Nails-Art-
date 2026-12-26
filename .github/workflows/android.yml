@@ -24,7 +24,8 @@ jobs:
           yes | "$SM" --sdk_root="$SDK" --licenses >/dev/null || true
           "$SM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Preparar la firma
+      - name: Preparar la firma (si hay secrets)
+        id: signing
         working-directory: android
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -32,21 +33,34 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          test -n "$ANDROID_KEYSTORE_BASE64"
-          mkdir -p keystore
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > keystore/studio-nails-release.keystore
-          cat > keystore.properties << EOF
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            mkdir -p keystore
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > keystore/studio-nails-release.keystore
+            cat > keystore.properties << EOF
           storeFile=keystore/studio-nails-release.keystore
           storePassword=${ANDROID_KEYSTORE_PASSWORD}
           keyAlias=${ANDROID_KEY_ALIAS}
           keyPassword=${ANDROID_KEY_PASSWORD}
           EOF
+            echo "has_signing=true" >> "$GITHUB_OUTPUT"
+            echo "Secrets de firma encontrados → se compilará release firmada"
+          else
+            echo "has_signing=false" >> "$GITHUB_OUTPUT"
+            echo "Sin secrets de firma → se compilará APK debug"
+          fi
 
-      - name: Compilar la APK firmada
+      - name: Compilar APK
         working-directory: android
-        run: chmod +x ./gradlew && ./gradlew :app:assembleRelease --stacktrace
+        run: |
+          chmod +x ./gradlew
+          if [ "${{ steps.signing.outputs.has_signing }}" = "true" ]; then
+            ./gradlew :app:assembleRelease --stacktrace
+          else
+            ./gradlew :app:assembleDebug --stacktrace
+          fi
 
-      - name: Comprobar SHA-1 y SHA-256
+      - name: Comprobar certificados (solo release firmada)
+        if: steps.signing.outputs.has_signing == 'true'
         working-directory: android
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
@@ -55,8 +69,11 @@ jobs:
           grep -qi "69155c1f5dd13b901601a1d62039974c71dad987" /tmp/cert.txt
           grep -qi "131ac84a4240b0ad921ca700f0dbd9984b7554fb99f40f96c97f08e95cac952a" /tmp/cert.txt
 
-      - uses: actions/upload-artifact@v4
+      - name: Subir APK
+        uses: actions/upload-artifact@v4
         with:
-          name: studio-nails-1.0
-          path: android/app/build/outputs/apk/release/*.apk
+          name: aklim-nails-art
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
