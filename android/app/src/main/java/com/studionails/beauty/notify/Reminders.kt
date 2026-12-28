@@ -27,7 +27,10 @@ object Reminders {
         previous.forEach { id -> alarm.cancel(pending(context, id, "", "")) }
         val now = System.currentTimeMillis()
         val horizon = now + 21L * 24 * 60 * 60 * 1000
-        val upcoming = noticesFor(state).filter { it.at in (now + 1)..horizon }
+        val role = state.mode
+        val upcoming = noticesFor(state)
+            .filter { role == null || it.role == role }
+            .filter { it.at in (now + 1)..horizon }
         val ids = mutableSetOf<String>()
         upcoming.forEach { notice ->
             val intent = pending(context, notice.id, notice.title, notice.body)
@@ -44,10 +47,12 @@ object Reminders {
     }
 
     fun flashNew(context: Context, before: BookState, after: BookState): List<String> {
-        val old = noticesFor(before).map { it.id }.toSet()
+        val role = after.mode
+        val old = noticesFor(before).filter { role == null || it.role == role }.map { it.id }.toSet()
         val now = System.currentTimeMillis()
         val shown = mutableListOf<String>()
         noticesFor(after)
+            .filter { role == null || it.role == role }
             .filter { it.id !in old && it.id !in after.readIds && it.at <= now + 2_000 }
             .forEach {
                 show(context, it.id.hashCode(), it.title, it.body)

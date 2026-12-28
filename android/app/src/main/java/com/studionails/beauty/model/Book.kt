@@ -15,7 +15,7 @@ data class Settings(
     val code: String = "MESA",
     val ownerName: String = "",
     val ownerPhone: String = "",
-    val studioName: String = "Studio Nails & Beauty",
+    val studioName: String = "Aklim Nails Art",
     val workDays: List<Int> = listOf(2, 3, 4, 5, 6),
     val startMin: Int = 10 * 60,
     val endMin: Int = 20 * 60,
@@ -176,6 +176,8 @@ data class BookState(
     /** Fondo de app: vacío = color papel; pack:wp01; file:nombre.jpg */
     val wallpaper: String = "",
     val priceServices: List<PriceService> = emptyList(),
+    val typeStyleId: String = "default",
+    val inkColorHex: String = "",
 )
 
 private val Months = listOf(
@@ -337,7 +339,8 @@ fun formatMoney(cents: Int): String {
     val absCents = abs(cents)
     val dollars = absCents / 100
     val rest = absCents % 100
-    return if (rest == 0) "$sign$$dollars" else "$sign$$dollars.${pad(rest)}"
+    val amount = if (rest == 0) "$sign$$dollars" else "$sign$$dollars.${pad(rest)}"
+    return "$amount USD"
 }
 
 fun parseMoney(raw: String): Int? {
@@ -570,11 +573,13 @@ fun noticesFor(state: BookState): List<Notice> {
         val eve = eveStamp(appointment.date)
         if (eve > appointment.createdAt && eve < start) {
             notices += Notice("eve-${appointment.id}", Role.client, eve, "Mañana tienes cita", "A las ${clockLabel(appointment.time)}.", appointment.id)
+            notices += Notice("eve-m-${appointment.id}", Role.manicurist, eve, "Cita mañana", "${appointment.name} a las ${clockLabel(appointment.time)}.", appointment.id)
         }
         for ((key, offset, title) in offsets) {
             val at = start - offset
             if (at > appointment.createdAt && at < start) {
                 notices += Notice("c-$key-${appointment.id}", Role.client, at, title, "Tu cita es a las ${clockLabel(appointment.time)}.", appointment.id)
+                notices += Notice("m-$key-${appointment.id}", Role.manicurist, at, title, "${appointment.name} · cita a las ${clockLabel(appointment.time)}.", appointment.id)
             }
         }
         val hourBefore = start - Hour
@@ -660,15 +665,27 @@ fun unreadInbox(state: BookState) = state.inbox.count { !it.read }
 
 fun deleteHistoryItem(state: BookState, id: String) = state.copy(appointments = state.appointments.filter { it.id != id })
 
-fun upsertLinkedClient(state: BookState, name: String, phone: String): BookState {
+fun upsertLinkedClient(state: BookState, name: String, phone: String, deviceId: String = ""): BookState {
     val cleanName = name.trim().ifBlank { "Clienta" }
     val cleanPhone = phoneKey(phone)
-    if (cleanPhone.length < 10) return state
-    val existing = state.clients.find { phoneKey(it.phone) == cleanPhone }
+    val key = when {
+        cleanPhone.length >= 10 -> cleanPhone
+        cleanPhone.length == 8 -> "53$cleanPhone"
+        deviceId.isNotBlank() -> "dev:$deviceId"
+        else -> return state
+    }
+    val existing = state.clients.find {
+        phoneKey(it.phone) == key || it.phone == key || (deviceId.isNotBlank() && it.phone == "dev:$deviceId")
+    }
     return if (existing != null) {
-        state.copy(clients = state.clients.map { if (it.id == existing.id) it.copy(name = cleanName) else it })
+        state.copy(clients = state.clients.map {
+            if (it.id == existing.id) it.copy(
+                name = cleanName,
+                phone = if (!key.startsWith("dev:")) key else it.phone,
+            ) else it
+        })
     } else {
-        state.copy(clients = state.clients + StudioClient(makeId(), cleanName, cleanPhone))
+        state.copy(clients = state.clients + StudioClient(makeId(), cleanName, key))
     }
 }
 
@@ -713,6 +730,8 @@ fun BookState.toJson(): String {
     root.put("pendingOps", JSONArray(pendingOps))
     root.put("outboundQueue", JSONArray(outboundQueue))
     root.put("wallpaper", wallpaper)
+    root.put("typeStyleId", typeStyleId)
+    root.put("inkColorHex", inkColorHex)
     root.put("priceServices", JSONArray().apply {
         priceServices.forEach { s ->
             put(JSONObject().put("id", s.id).put("name", s.name).put("cents", s.cents).put("photo", s.photo))
@@ -899,6 +918,8 @@ fun parseBook(raw: String): BookState {
         pendingOps = root.optJSONArray("pendingOps").toStringList(),
         outboundQueue = root.optJSONArray("outboundQueue").toStringList(),
         wallpaper = root.optString("wallpaper"),
+        typeStyleId = root.optString("typeStyleId", "default").ifBlank { "default" },
+        inkColorHex = root.optString("inkColorHex"),
         priceServices = root.optJSONArray("priceServices").toPriceServiceList(),
     )
 }
@@ -1143,6 +1164,8 @@ fun applySharedSnapshot(state: BookState, raw: String): BookState? {
             },
             heldRedeem = state.heldRedeem,
             wallpaper = state.wallpaper,
+            typeStyleId = state.typeStyleId,
+            inkColorHex = state.inkColorHex,
             priceServices = root.optJSONArray("priceServices")?.toPriceServiceList() ?: state.priceServices,
             confirmedBalance = if (state.mode == Role.client) {
                 val key = phoneKey(state.clientPhone)
@@ -1204,7 +1227,9 @@ fun applyClientOp(state: BookState, raw: String, now: Long): Pair<BookState, Str
                 if (state.appointments.any { it.id == input.id }) return state to null // idempotent
                 val result = book(state, input)
                 if (result.isFailure) return state to (result.exceptionOrNull()?.message ?: "No se pudo agendar.")
-                val next = result.getOrThrow().copy(revision = state.revision + 1)
+                var next = result.getOrThrow()
+                next = upsertLinkedClient(next, input.name, input.phone)
+                next = next.copy(revision = state.revision + 1)
                 next to null
             }
             "cancel" -> {

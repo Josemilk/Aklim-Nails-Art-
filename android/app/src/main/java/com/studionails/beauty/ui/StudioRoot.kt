@@ -161,6 +161,7 @@ fun StudioRoot(vm: StudioViewModel) {
                     Screen.Inbox -> InboxScreen(vm)
                     Screen.Desktop -> DesktopScreen(vm)
                     Screen.AddService -> AddServiceScreen(vm)
+                    Screen.TypeStyle -> TypeStyleScreen(vm)
                 }
             }
             if (showNav) {
@@ -196,176 +197,105 @@ fun StudioRoot(vm: StudioViewModel) {
 
 @Composable
 private fun GateScreen(vm: StudioViewModel) {
-    val lavender = Color(0xFFE8D5F5)
-    val softPurple = Color(0xFFC9A9E8)
-    val deepPurple = Color(0xFF9B6BC9)
-    val panelBg = Color(0xFFFFFBF8)
-    val logoBrown = Color(0xFF5C3A2E)
-    val manicurePink = Color(0xFFE89BB8)
-    val rolePurple = Color(0xFFB57EDC)
-
     var selected by remember { mutableStateOf<Role?>(null) }
+    val context = LocalContext.current
+    val welcomeBmp = remember {
+        try {
+            context.assets.open("studio/welcome_aklim.jpg").use {
+                android.graphics.BitmapFactory.decodeStream(it)
+            }?.asImageBitmap()
+        } catch (_: Exception) {
+            null
+        }
+    }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFFD4B8F0), Color(0xFFEDE0F7), Color(0xFFF5EEFA))
-                )
+    Box(Modifier.fillMaxSize().background(Color(0xFFD4B8F0))) {
+        if (welcomeBmp != null) {
+            Image(
+                bitmap = welcomeBmp,
+                contentDescription = "Bienvenida Aklim Nails Art",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
             )
-    ) {
+        }
         Column(
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 28.dp),
+            verticalArrangement = Arrangement.Bottom,
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
-            // Card principal estilo mockup
-            Column(
+            Spacer(Modifier.weight(1f))
+            RoleHitArea(
+                selected = selected == Role.manicurist,
+                label = "Soy la Manicuri",
+                accent = Color(0xFFB57EDC),
+                onClick = { selected = Role.manicurist },
+            )
+            Spacer(Modifier.height(10.dp))
+            RoleHitArea(
+                selected = selected == Role.client,
+                label = "Soy la Clienta",
+                accent = Color(0xFFE89BB8),
+                onClick = { selected = Role.client },
+            )
+            Spacer(Modifier.height(18.dp))
+            val enabled = selected != null
+            Box(
                 Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(32.dp))
-                    .background(panelBg)
-                    .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(32.dp))
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .fillMaxWidth(0.85f)
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(if (enabled) Color(0xFFB57EDC) else Color(0xFFC9B8D8).copy(alpha = 0.7f))
+                    .clickable(enabled = enabled) { selected?.let { vm.choose(it) } },
+                contentAlignment = Alignment.Center,
             ) {
-                // Bienvenida
                 Text(
-                    "Bienvenida",
-                    fontFamily = Display,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 36.sp,
-                    color = softPurple,
-                    letterSpacing = 0.5.sp,
-                )
-                Spacer(Modifier.height(8.dp))
-
-                // Logo Aklim Nails Art
-                Text(
-                    "Aklim",
-                    fontFamily = Display,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 40.sp,
-                    color = logoBrown,
-                )
-                Text(
-                    "Nails Art",
-                    fontFamily = Display,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 28.sp,
-                    color = logoBrown,
-                )
-                Spacer(Modifier.height(6.dp))
-                // Mini iconos uñas (texto + sparkles simples)
-                Text("✨ 💅 ✨", fontSize = 18.sp)
-                Spacer(Modifier.height(28.dp))
-
-                // Botón Soy la Manicuri
-                RoleSelectButton(
-                    label = "Soy la Manicuri",
-                    selected = selected == Role.manicurist,
-                    accent = rolePurple,
-                    onClick = { selected = Role.manicurist },
-                )
-                Spacer(Modifier.height(14.dp))
-
-                // Botón Soy la Clienta
-                RoleSelectButton(
-                    label = "Soy la Clienta",
-                    selected = selected == Role.client,
-                    accent = manicurePink,
-                    onClick = { selected = Role.client },
-                )
-                Spacer(Modifier.height(28.dp))
-
-                // Login
-                val loginEnabled = selected != null
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            if (loginEnabled) Brush.horizontalGradient(listOf(deepPurple, rolePurple))
-                            else Brush.horizontalGradient(listOf(Color(0xFFD0C4D8), Color(0xFFD0C4D8)))
-                        )
-                        .clickable(enabled = loginEnabled) {
-                            selected?.let { vm.choose(it) }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        "Login",
-                        fontFamily = Sans,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 18.sp,
-                        color = if (loginEnabled) Color.White else Color(0xFF8A7A94),
-                    )
-                }
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    "Elige tu acceso para continuar",
+                    "Login",
                     fontFamily = Sans,
-                    fontSize = 14.sp,
-                    color = Color(0xFF9A8AA8),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    color = Color.White,
                 )
             }
+            Spacer(Modifier.height(48.dp))
         }
     }
 }
 
 @Composable
-private fun RoleSelectButton(
-    label: String,
+private fun RoleHitArea(
     selected: Boolean,
+    label: String,
     accent: Color,
     onClick: () -> Unit,
 ) {
-    val bg = if (selected) accent.copy(alpha = 0.18f) else Color(0xFFF8F4FC)
-    val borderColor = if (selected) accent else Color(0xFFE8DFF0)
-    val textColor = if (selected) accent else Color(0xFF5C4A6E)
-
-    Row(
+    Box(
         Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(bg)
-            .border(2.dp, borderColor, RoundedCornerShape(28.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Start,
-    ) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(if (selected) accent else accent.copy(alpha = 0.25f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                if (label.contains("Manicuri")) "💅" else "✋",
-                fontSize = 16.sp,
+            .fillMaxWidth(0.85f)
+            .height(48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (selected) accent.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f))
+            .border(
+                width = if (selected) 2.5.dp else 1.dp,
+                color = if (selected) accent else Color.White.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(24.dp),
             )
-        }
-        Spacer(Modifier.width(14.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
+    ) {
         Text(
             label,
+            modifier = Modifier.padding(start = 56.dp),
             fontFamily = Sans,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 17.sp,
-            color = textColor,
+            fontSize = 16.sp,
+            color = Color(0xFF3D2A4A),
         )
     }
 }
-
 
 @Composable
 private fun OutlinedSearch(value: String, onValue: (String) -> Unit) {
@@ -599,6 +529,7 @@ private fun SettingsScreen(vm: StudioViewModel) {
             val result = saveProfile(book, role, name, phone)
             result.onSuccess {
                 vm.commit(it)
+                if (role == Role.client) vm.republishClientHello()
                 vm.open(Screen.Home)
             }.onFailure { error = it.message ?: "No se pudo guardar." }
         }
@@ -613,6 +544,8 @@ private fun SettingsScreen(vm: StudioViewModel) {
         }
         Spacer(Modifier.height(12.dp))
         GhostButton("Personalizar Escritorio") { vm.open(Screen.Desktop) }
+        Spacer(Modifier.height(12.dp))
+        GhostButton("Estilo de letras") { vm.open(Screen.TypeStyle) }
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -1307,7 +1240,20 @@ private fun PricesScreen(vm: StudioViewModel) {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 out.outputStream().use { output -> input.copyTo(output) }
             }
-            draftPhoto = "file:prices/$id.jpg"
+            val bmp = android.graphics.BitmapFactory.decodeFile(out.absolutePath)
+            if (bmp != null) {
+                val maxSide = 720
+                val scale = minOf(1f, maxSide.toFloat() / maxOf(bmp.width, bmp.height))
+                val w = (bmp.width * scale).toInt().coerceAtLeast(1)
+                val h = (bmp.height * scale).toInt().coerceAtLeast(1)
+                val scaled = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(bmp, w, h, true) else bmp
+                val baos = java.io.ByteArrayOutputStream()
+                scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, baos)
+                val b64 = android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP)
+                draftPhoto = "data:image/jpeg;base64,$b64"
+            } else {
+                draftPhoto = "file:prices/$id.jpg"
+            }
         } catch (_: Exception) {
         }
     }
@@ -1324,7 +1270,7 @@ private fun PricesScreen(vm: StudioViewModel) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
             Text("Precios", style = androidx.compose.material3.MaterialTheme.typography.headlineLarge)
             Text(
-                if (isHost) "Tarjetas de servicios y precios. Toca una para editar." else "Lista de servicios y precios del estudio.",
+                if (isHost) "Tarjetas de servicios y precios en USD. Toca una para editar." else "Lista de servicios y precios del estudio (USD).",
                 color = Soft,
                 fontFamily = Sans,
                 fontSize = 16.sp,
@@ -1452,5 +1398,59 @@ private fun PricesScreen(vm: StudioViewModel) {
                 Icon(Icons.Outlined.Add, contentDescription = "Agregar", tint = OnAccent)
             }
         }
+    }
+}
+
+
+@Composable
+private fun TypeStyleScreen(vm: StudioViewModel) {
+    val book = vm.book
+    var selected by remember { mutableStateOf(book.typeStyleId.ifBlank { "default" }) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+    ) {
+        ScreenTitle("Estilo de letras") { vm.open(Screen.Settings) }
+        Text(
+            "Cambia la tipografía de toda la app. Se aplica a títulos y textos.",
+            color = Soft,
+            fontFamily = Sans,
+            fontSize = 16.sp,
+            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+        )
+        AppTypeStyles.forEach { style ->
+            val on = selected == style.id
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (on) Accent.copy(alpha = 0.12f) else Card)
+                    .border(1.dp, if (on) Accent else Line, RoundedCornerShape(20.dp))
+                    .clickable { selected = style.id }
+                    .padding(16.dp),
+            ) {
+                Text(style.label, fontFamily = style.display, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Ink)
+                Text(style.category, fontFamily = style.body, fontSize = 13.sp, color = Soft, modifier = Modifier.padding(top = 2.dp))
+                Text(
+                    "Aklim Nails Art · Bienvenida",
+                    fontFamily = style.display,
+                    fontSize = 18.sp,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        PrimaryButton("Aplicar estilo") {
+            vm.commit(book.copy(typeStyleId = selected), publish = false)
+            applyTypeStyle(selected)
+            vm.open(Screen.Settings)
+        }
+        Spacer(Modifier.height(12.dp))
+        GhostButton("Cancelar") { vm.open(Screen.Settings) }
+        Spacer(Modifier.height(24.dp))
     }
 }

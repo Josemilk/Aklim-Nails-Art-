@@ -64,6 +64,7 @@ sealed interface Screen {
     data object Inbox : Screen
     data object Desktop : Screen
     data object AddService : Screen
+    data object TypeStyle : Screen
 }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
@@ -274,6 +275,15 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             mesh.publishHello(next.studioId, helloJson(next.deviceId, next.settings.ownerName, next.settings.ownerPhone, "manicurist"))
             publishSnapshot(next)
         }
+    }
+
+    fun republishClientHello() {
+        if (book.mode != Role.client || book.studioId.isBlank()) return
+        mesh.connect(book.studioId, book.deviceId)
+        mesh.publishHello(
+            book.studioId,
+            helloJson(book.deviceId, book.clientName, book.clientPhone, "client"),
+        )
     }
 
     fun linkStudio(studioId: String, studioName: String) {
@@ -561,11 +571,14 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         }
         val name = json.optString("name")
         val phone = json.optString("phone")
-        val next = com.studionails.beauty.model.upsertLinkedClient(book, name, phone)
+        val deviceId = json.optString("deviceId")
+        val next = com.studionails.beauty.model.upsertLinkedClient(book, name, phone, deviceId)
         if (next.clients != book.clients) {
             persist(next.copy(revision = book.revision + 1), publish = true)
             flash = "Clienta vinculada"
             notice("Clienta vinculada", "${name.ifBlank { "Nueva clienta" }} se unió al estudio.")
+        } else if (next != book) {
+            persist(next.copy(revision = book.revision + 1), publish = true)
         } else {
             publishSnapshot(book)
         }

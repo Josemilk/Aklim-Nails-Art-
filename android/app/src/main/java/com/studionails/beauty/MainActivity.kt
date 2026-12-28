@@ -18,9 +18,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            StudioTheme {
+            val model: StudioViewModel = viewModel()
+            StudioTheme(typeStyleId = model.book.typeStyleId) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Paper) {
-                    val model: StudioViewModel = viewModel()
                     StudioRoot(model)
                 }
             }

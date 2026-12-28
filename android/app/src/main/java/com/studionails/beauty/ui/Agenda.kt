@@ -176,7 +176,7 @@ fun CitasScreen(vm: StudioViewModel, serviceId: String?) {
                     }
                 }
                 visible.forEach { date ->
-                    val count = freeSlots(book, date, now).size
+                    val count = freeSlots(book, date, now, serviceById(serviceId ?: "clasica", book.customServices)?.minutes ?: book.settings.slotMin).size
                     val booked = bookedFor(book, role, date)
                     val pastDay = date < todayKey
                     val marked = picked.contains(date)
@@ -242,7 +242,8 @@ private fun DayPanel(vm: StudioViewModel, day: String, serviceId: String?, role:
     var name by remember(day) { mutableStateOf(if (role == Role.client) book.clientName else "") }
     var phone by remember(day) { mutableStateOf(if (role == Role.client) prettyPhone(book.clientPhone) else "") }
     var error by remember(day) { mutableStateOf("") }
-    val open = freeSlots(book, day, now)
+    val serviceMinutes = serviceById(service, book.customServices)?.minutes ?: book.settings.slotMin
+    val open = freeSlots(book, day, now, serviceMinutes)
     val blocked = isBlocked(book, day)
     val past = day < todayKey
     val times = slotTimes(book.settings)

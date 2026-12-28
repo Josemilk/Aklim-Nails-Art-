@@ -56,13 +56,31 @@ fun StudioPhoto(name: String, modifier: Modifier = Modifier, description: String
     val context = LocalContext.current
     val bitmap = remember(name) {
         try {
-            if (name.startsWith("file:")) {
-                val rel = name.removePrefix("file:")
-                val file = if (rel.contains("/")) java.io.File(context.filesDir, rel)
-                else java.io.File(context.filesDir, "services/$rel")
-                android.graphics.BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-            } else {
-                context.assets.open("studio/$name").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
+            when {
+                name.startsWith("data:image") -> {
+                    val b64 = name.substringAfter("base64,", name.substringAfter(","))
+                    val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                }
+                name.startsWith("file:") -> {
+                    val rel = name.removePrefix("file:")
+                    val candidates = if (rel.contains("/")) {
+                        listOf(java.io.File(context.filesDir, rel))
+                    } else {
+                        listOf(
+                            java.io.File(context.filesDir, "prices/$rel"),
+                            java.io.File(context.filesDir, "services/$rel"),
+                            java.io.File(context.filesDir, rel),
+                        )
+                    }
+                    candidates.firstNotNullOfOrNull {
+                        if (it.exists()) android.graphics.BitmapFactory.decodeFile(it.absolutePath)?.asImageBitmap() else null
+                    }
+                }
+                name.isNotBlank() -> {
+                    context.assets.open("studio/$name").use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
+                }
+                else -> null
             }
         } catch (_: Exception) {
             null
