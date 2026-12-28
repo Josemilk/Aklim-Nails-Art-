@@ -65,6 +65,8 @@ sealed interface Screen {
     data object Desktop : Screen
     data object AddService : Screen
     data object TypeStyle : Screen
+    data object InkColor : Screen
+    data object NavGlow : Screen
 }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {

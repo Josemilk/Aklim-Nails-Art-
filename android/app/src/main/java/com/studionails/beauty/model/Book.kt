@@ -178,6 +178,8 @@ data class BookState(
     val priceServices: List<PriceService> = emptyList(),
     val typeStyleId: String = "default",
     val inkColorHex: String = "",
+    /** Intensidad del brillo que rota en la barra inferior (0..1). */
+    val navGlowIntensity: Float = 0.75f,
 )
 
 private val Months = listOf(
@@ -732,6 +734,7 @@ fun BookState.toJson(): String {
     root.put("wallpaper", wallpaper)
     root.put("typeStyleId", typeStyleId)
     root.put("inkColorHex", inkColorHex)
+    root.put("navGlowIntensity", navGlowIntensity.toDouble())
     root.put("priceServices", JSONArray().apply {
         priceServices.forEach { s ->
             put(JSONObject().put("id", s.id).put("name", s.name).put("cents", s.cents).put("photo", s.photo))
@@ -920,6 +923,7 @@ fun parseBook(raw: String): BookState {
         wallpaper = root.optString("wallpaper"),
         typeStyleId = root.optString("typeStyleId", "default").ifBlank { "default" },
         inkColorHex = root.optString("inkColorHex"),
+        navGlowIntensity = root.optDouble("navGlowIntensity", 0.75).toFloat().coerceIn(0f, 1f),
         priceServices = root.optJSONArray("priceServices").toPriceServiceList(),
     )
 }
@@ -1166,6 +1170,7 @@ fun applySharedSnapshot(state: BookState, raw: String): BookState? {
             wallpaper = state.wallpaper,
             typeStyleId = state.typeStyleId,
             inkColorHex = state.inkColorHex,
+            navGlowIntensity = state.navGlowIntensity,
             priceServices = root.optJSONArray("priceServices")?.toPriceServiceList() ?: state.priceServices,
             confirmedBalance = if (state.mode == Role.client) {
                 val key = phoneKey(state.clientPhone)

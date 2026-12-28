@@ -19,7 +19,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val model: StudioViewModel = viewModel()
-            StudioTheme(typeStyleId = model.book.typeStyleId) {
+            StudioTheme(
+                typeStyleId = model.book.typeStyleId,
+                inkColorHex = model.book.inkColorHex,
+            ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Paper) {
                     StudioRoot(model)
                 }

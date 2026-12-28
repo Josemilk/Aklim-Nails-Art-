@@ -37,6 +37,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -188,6 +190,7 @@ fun StudioRoot(vm: StudioViewModel) {
                             },
                         )
                     },
+                    glowIntensity = vm.book.navGlowIntensity,
                     modifier = Modifier.navigationBarsPadding(),
                 )
             }
@@ -208,92 +211,82 @@ private fun GateScreen(vm: StudioViewModel) {
             null
         }
     }
+    val bg = Color(0xFFC9A9E8)
+    val imgAspect = 1299f / 1732f
 
-    Box(Modifier.fillMaxSize().background(Color(0xFFD4B8F0))) {
-        if (welcomeBmp != null) {
-            Image(
-                bitmap = welcomeBmp,
-                contentDescription = "Bienvenida Aklim Nails Art",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 28.dp),
-            verticalArrangement = Arrangement.Bottom,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.weight(1f))
-            RoleHitArea(
-                selected = selected == Role.manicurist,
-                label = "Soy la Manicuri",
-                accent = Color(0xFFB57EDC),
-                onClick = { selected = Role.manicurist },
-            )
-            Spacer(Modifier.height(10.dp))
-            RoleHitArea(
-                selected = selected == Role.client,
-                label = "Soy la Clienta",
-                accent = Color(0xFFE89BB8),
-                onClick = { selected = Role.client },
-            )
-            Spacer(Modifier.height(18.dp))
-            val enabled = selected != null
-            Box(
-                Modifier
-                    .fillMaxWidth(0.85f)
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(if (enabled) Color(0xFFB57EDC) else Color(0xFFC9B8D8).copy(alpha = 0.7f))
-                    .clickable(enabled = enabled) { selected?.let { vm.choose(it) } },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    "Login",
-                    fontFamily = Sans,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 17.sp,
-                    color = Color.White,
-                )
-            }
-            Spacer(Modifier.height(48.dp))
-        }
-    }
-}
-
-@Composable
-private fun RoleHitArea(
-    selected: Boolean,
-    label: String,
-    accent: Color,
-    onClick: () -> Unit,
-) {
     Box(
         Modifier
-            .fillMaxWidth(0.85f)
-            .height(48.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(if (selected) accent.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f))
-            .border(
-                width = if (selected) 2.5.dp else 1.dp,
-                color = if (selected) accent else Color.White.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(24.dp),
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.CenterStart,
+            .fillMaxSize()
+            .background(bg)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label,
-            modifier = Modifier.padding(start = 56.dp),
-            fontFamily = Sans,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            color = Color(0xFF3D2A4A),
-        )
+        if (welcomeBmp == null) return@Box
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val screenW = maxWidth
+            val screenH = maxHeight
+            val screenAspect = screenW / screenH
+            val boxW = if (screenAspect > imgAspect) screenH * imgAspect * 0.98f else screenW * 0.98f
+            val boxH = boxW / imgAspect
+
+            Box(Modifier.width(boxW).height(boxH)) {
+                Image(
+                    bitmap = welcomeBmp,
+                    contentDescription = "Bienvenida Aklim Nails Art",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit,
+                )
+                // Zonas transparentes sobre los botones de la propia imagen.
+                val panelStart = boxW * 0.30f
+                val panelWidth = boxW * 0.60f
+                val btnH = boxH * 0.055f
+                val manicuriY = boxH * 0.500f
+                val clientaY = boxH * 0.570f
+                val loginY = boxH * 0.668f
+                val loginH = boxH * 0.058f
+
+                Box(
+                    Modifier
+                        .offset(x = panelStart, y = manicuriY)
+                        .width(panelWidth)
+                        .height(btnH)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (selected == Role.manicurist) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                        .border(
+                            width = if (selected == Role.manicurist) 2.5.dp else 0.dp,
+                            color = Color.White.copy(alpha = 0.95f),
+                            shape = RoundedCornerShape(50),
+                        )
+                        .clickable { selected = Role.manicurist },
+                )
+                Box(
+                    Modifier
+                        .offset(x = panelStart, y = clientaY)
+                        .width(panelWidth)
+                        .height(btnH)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (selected == Role.client) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                        .border(
+                            width = if (selected == Role.client) 2.5.dp else 0.dp,
+                            color = Color.White.copy(alpha = 0.95f),
+                            shape = RoundedCornerShape(50),
+                        )
+                        .clickable { selected = Role.client },
+                )
+                Box(
+                    Modifier
+                        .offset(x = panelStart, y = loginY)
+                        .width(panelWidth)
+                        .height(loginH)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (selected != null) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                        .clickable(enabled = selected != null) {
+                            selected?.let { vm.choose(it) }
+                        },
+                )
+            }
+        }
     }
 }
 
@@ -546,6 +539,10 @@ private fun SettingsScreen(vm: StudioViewModel) {
         GhostButton("Personalizar Escritorio") { vm.open(Screen.Desktop) }
         Spacer(Modifier.height(12.dp))
         GhostButton("Estilo de letras") { vm.open(Screen.TypeStyle) }
+        Spacer(Modifier.height(12.dp))
+        GhostButton("Color de letras") { vm.open(Screen.InkColor) }
+        Spacer(Modifier.height(12.dp))
+        GhostButton("Brillo de navegación") { vm.open(Screen.NavGlow) }
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -615,7 +612,7 @@ private fun RoundStep(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BottomNav(role: Role?, tab: String, badge: Int, onTab: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun BottomNav(role: Role?, tab: String, badge: Int, onTab: (String) -> Unit, glowIntensity: Float = 0.75f, modifier: Modifier = Modifier) {
     val items = buildList {
         add(Triple("home", "Inicio", Icons.Outlined.Home))
         add(Triple("citas", "Citas", Icons.Outlined.CalendarMonth))
@@ -630,12 +627,14 @@ private fun BottomNav(role: Role?, tab: String, badge: Int, onTab: (String) -> U
         animationSpec = infiniteRepeatable(tween(3800, easing = LinearEasing), RepeatMode.Restart),
         label = "angle",
     )
-    val intensity by transition.animateFloat(
-        initialValue = 0.6f,
+    val pulse by transition.animateFloat(
+        initialValue = 0.55f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1900), RepeatMode.Reverse),
         label = "intensity",
     )
+    val userGlow = glowIntensity.coerceIn(0f, 1f)
+    val intensity = pulse * userGlow
     Box(
         modifier
             .padding(horizontal = 14.dp, vertical = 10.dp)
@@ -1447,6 +1446,131 @@ private fun TypeStyleScreen(vm: StudioViewModel) {
         PrimaryButton("Aplicar estilo") {
             vm.commit(book.copy(typeStyleId = selected), publish = false)
             applyTypeStyle(selected)
+            vm.open(Screen.Settings)
+        }
+        Spacer(Modifier.height(12.dp))
+        GhostButton("Cancelar") { vm.open(Screen.Settings) }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+
+@Composable
+private fun InkColorScreen(vm: StudioViewModel) {
+    val book = vm.book
+    var selected by remember { mutableStateOf(book.inkColorHex.ifBlank { "FF3D2A4A" }) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+    ) {
+        ScreenTitle("Color de letras") { vm.open(Screen.Settings) }
+        Text(
+            "El color se aplica a los textos de todas las pantallas.",
+            color = Soft,
+            fontFamily = Sans,
+            fontSize = 16.sp,
+            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+        )
+        LetterColorOptions.forEach { opt ->
+            val on = selected.equals(opt.hex, true)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (on) Accent.copy(alpha = 0.12f) else Card)
+                    .border(1.dp, if (on) Accent else Line, RoundedCornerShape(18.dp))
+                    .clickable { selected = opt.hex }
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(opt.color)
+                        .border(1.dp, Line, RoundedCornerShape(10.dp)),
+                )
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(opt.label, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = opt.color)
+                    Text("Aklim Nails Art", fontFamily = Display, fontSize = 15.sp, color = opt.color)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        PrimaryButton("Aplicar color") {
+            applyInkColor(selected)
+            vm.commit(book.copy(inkColorHex = selected), publish = false)
+            vm.open(Screen.Settings)
+        }
+        Spacer(Modifier.height(12.dp))
+        GhostButton("Cancelar") { vm.open(Screen.Settings) }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun NavGlowScreen(vm: StudioViewModel) {
+    val book = vm.book
+    var value by remember { mutableStateOf(book.navGlowIntensity.coerceIn(0f, 1f)) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+    ) {
+        ScreenTitle("Brillo de navegación") { vm.open(Screen.Settings) }
+        Text(
+            "Intensidad del efecto de luz que gira alrededor de la barra inferior.",
+            color = Soft,
+            fontFamily = Sans,
+            fontSize = 16.sp,
+            modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
+        )
+        Text(
+            "${(value * 100).toInt()}%",
+            fontFamily = Display,
+            fontSize = 36.sp,
+            color = Ink,
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
+        // Selector simple por pasos (sin dependencia de Slider material)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { step ->
+                val on = kotlin.math.abs(value - step) < 0.01f
+                Text(
+                    "${(step * 100).toInt()}",
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (on) Accent else Card)
+                        .border(1.dp, if (on) Accent else Line, RoundedCornerShape(14.dp))
+                        .clickable { value = step }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    color = if (on) OnAccent else Ink,
+                    fontFamily = Sans,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            when {
+                value <= 0.01f -> "Apagado: sin brillo en la barra."
+                value < 0.4f -> "Suave: brillo discreto."
+                value < 0.8f -> "Medio: brillo equilibrado."
+                else -> "Alto: brillo más intenso y visible."
+            },
+            color = Soft,
+            fontFamily = Sans,
+            fontSize = 15.sp,
+        )
+        Spacer(Modifier.height(24.dp))
+        PrimaryButton("Guardar intensidad") {
+            vm.commit(book.copy(navGlowIntensity = value), publish = false)
             vm.open(Screen.Settings)
         }
         Spacer(Modifier.height(12.dp))

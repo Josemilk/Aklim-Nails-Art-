@@ -16,10 +16,6 @@ import com.studionails.beauty.R
 val Paper = Color(0xFFF5EEFA)
 val PaperDeep = Color(0xFFE8D5F5)
 val Card = Color(0xFFFFFBF8)
-val Ink = Color(0xFF3D2A4A)
-val Soft = Color(0xFF6B5580)
-val Faint = Color(0xFF9A8AA8)
-val Line = Color(0xFFE0D0EC)
 val Accent = Color(0xFF9B6BC9)
 val AccentDeep = Color(0xFF7A4FA8)
 val Peach = Color(0xFFE8D5F5)
@@ -32,6 +28,52 @@ val Borgoña = Color(0xFF9B6BC9)
 val Dorado = Color(0xFFD4A574)
 val GlassTop = Color(0x66FFFFFF)
 val GlassBottom = Color(0x33FFFFFF)
+val Line = Color(0xFFE0D0EC)
+
+/** Color de letras principal (mutable para que Ajustes lo cambie en toda la app). */
+var Ink: Color = Color(0xFF3D2A4A)
+    private set
+var Soft: Color = Color(0xFF6B5580)
+    private set
+var Faint: Color = Color(0xFF9A8AA8)
+    private set
+
+data class LetterColorOption(val hex: String, val label: String, val color: Color)
+
+val LetterColorOptions = listOf(
+    LetterColorOption("FF3D2A4A", "Morado oscuro", Color(0xFF3D2A4A)),
+    LetterColorOption("FF1C1714", "Negro cálido", Color(0xFF1C1714)),
+    LetterColorOption("FF2B1812", "Espresso", Color(0xFF2B1812)),
+    LetterColorOption("FF1A1A2E", "Azul noche", Color(0xFF1A1A2E)),
+    LetterColorOption("FF4A2C2A", "Bordó", Color(0xFF4A2C2A)),
+    LetterColorOption("FF2F4F4F", "Verde pizarra", Color(0xFF2F4F4F)),
+    LetterColorOption("FF5C3A2E", "Marrón", Color(0xFF5C3A2E)),
+    LetterColorOption("FF5B2C6F", "Uva", Color(0xFF5B2C6F)),
+    LetterColorOption("FF1B4F72", "Azul acero", Color(0xFF1B4F72)),
+    LetterColorOption("FF145A32", "Verde bosque", Color(0xFF145A32)),
+    LetterColorOption("FF6C3483", "Violeta", Color(0xFF6C3483)),
+    LetterColorOption("FF922B21", "Rojo vino", Color(0xFF922B21)),
+)
+
+fun applyInkColor(hex: String) {
+    val opt = LetterColorOptions.find { it.hex.equals(hex, true) || it.hex.equals(hex.removePrefix("#"), true) }
+    val c = opt?.color ?: run {
+        val h = hex.removePrefix("#").removePrefix("0x").removePrefix("0X")
+        val full = when (h.length) {
+            6 -> "FF$h"
+            8 -> h
+            else -> return
+        }
+        try {
+            Color(android.graphics.Color.parseColor("#$full"))
+        } catch (_: Exception) {
+            return
+        }
+    }
+    Ink = c
+    Soft = c.copy(alpha = 0.72f)
+    Faint = c.copy(alpha = 0.50f)
+}
 
 val FontFraunces = FontFamily(Font(R.font.fraunces))
 val FontSourceSans = FontFamily(Font(R.font.sourcesans3))
@@ -79,26 +121,31 @@ private val Scheme = lightColorScheme(
     primary = Accent,
     onPrimary = OnAccent,
     primaryContainer = Peach,
-    onPrimaryContainer = Ink,
+    onPrimaryContainer = Color(0xFF3D2A4A),
     secondary = Champagne,
     onSecondary = OnAccent,
     secondaryContainer = Color(0xFFF0E4F8),
-    onSecondaryContainer = Ink,
+    onSecondaryContainer = Color(0xFF3D2A4A),
     tertiary = RosaVino,
     onTertiary = OnAccent,
     background = Paper,
-    onBackground = Ink,
+    onBackground = Color(0xFF3D2A4A),
     surface = Card,
-    onSurface = Ink,
+    onSurface = Color(0xFF3D2A4A),
     surfaceVariant = PaperDeep,
-    onSurfaceVariant = Soft,
+    onSurfaceVariant = Color(0xFF6B5580),
     outline = Line,
     outlineVariant = Color(0xFFE8D8F0),
 )
 
 @Composable
-fun StudioTheme(typeStyleId: String = "default", content: @Composable () -> Unit) {
+fun StudioTheme(
+    typeStyleId: String = "default",
+    inkColorHex: String = "",
+    content: @Composable () -> Unit,
+) {
     applyTypeStyle(typeStyleId)
+    if (inkColorHex.isNotBlank()) applyInkColor(inkColorHex) else applyInkColor("FF3D2A4A")
     val type = Typography(
         displayLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 48.sp, color = Ink),
         headlineLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 36.sp, color = Ink),
