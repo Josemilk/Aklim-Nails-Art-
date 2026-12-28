@@ -164,6 +164,8 @@ fun StudioRoot(vm: StudioViewModel) {
                     Screen.Desktop -> DesktopScreen(vm)
                     Screen.AddService -> AddServiceScreen(vm)
                     Screen.TypeStyle -> TypeStyleScreen(vm)
+                    Screen.InkColor -> InkColorScreen(vm)
+                    Screen.NavGlow -> NavGlowScreen(vm)
                 }
             }
             if (showNav) {
